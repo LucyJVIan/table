@@ -126,7 +126,57 @@ export default function Home() {
   const [currentUserRole, setCurrentUserRole] = useState<string>('user'); // 'admin', 'manager', 'user'
   const [currentUserDepartment, setCurrentUserDepartment] = useState<string>('IT');
 
+
+
   const columnHelper = createColumnHelper<DataRow>();
+
+  // Компонент улучшенной автоподсказки
+  const EnhancedAutocomplete = ({ 
+    field, 
+    value, 
+    onSelect, 
+    placeholder 
+  }: { 
+    field: string; 
+    value: string; 
+    onSelect: (value: string) => void; 
+    placeholder: string; 
+  }) => {
+    const state = autocompleteStates[field];
+    
+    return (
+      <div className="enhanced-autocomplete">
+        <input
+          type="text"
+          value={state.searchTerm || value}
+          onChange={(e) => handleAutocompleteSearch(field, e.target.value)}
+          onFocus={() => handleAutocompleteToggle(field, true)}
+          placeholder={placeholder}
+          className="autocomplete-input"
+        />
+        
+        {state.isOpen && (
+          <div className="autocomplete-dropdown">
+            {state.filteredOptions.length > 0 ? (
+              state.filteredOptions.map((option) => (
+                <div
+                  key={option}
+                  className="autocomplete-option"
+                  onClick={() => onSelect(option)}
+                >
+                  {option}
+                </div>
+              ))
+            ) : (
+              <div className="autocomplete-no-results">
+                Ничего не найдено
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // Функции проверки прав доступа
   const canView = useCallback((employee: DataRow): boolean => {
@@ -844,6 +894,66 @@ export default function Home() {
     setCurrentPage(1); // Сбрасываем на первую страницу при поиске
   }, []);
 
+  // Состояние для улучшенных автоподсказок
+  const [autocompleteStates, setAutocompleteStates] = useState<Record<string, { isOpen: boolean; searchTerm: string; filteredOptions: string[] }>>({
+    department: { isOpen: false, searchTerm: '', filteredOptions: [] },
+    position: { isOpen: false, searchTerm: '', filteredOptions: [] },
+    manager: { isOpen: false, searchTerm: '', filteredOptions: [] },
+    location: { isOpen: false, searchTerm: '', filteredOptions: [] }
+  });
+
+  // Функция для фильтрации опций автоподсказки
+  const filterAutocompleteOptions = useCallback((field: string, searchTerm: string) => {
+    if (!referenceData) return [];
+    
+    const options = referenceData[field as keyof ReferenceData] || [];
+    if (!searchTerm) return options;
+    
+    return options.filter(option => 
+      option.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [referenceData]);
+
+  // Обработчик открытия/закрытия автоподсказки
+  const handleAutocompleteToggle = useCallback((field: string, isOpen: boolean) => {
+    setAutocompleteStates(prev => ({
+      ...prev,
+      [field]: {
+        ...prev[field],
+        isOpen,
+        searchTerm: '',
+        filteredOptions: isOpen ? (referenceData?.[field as keyof ReferenceData] || []) : []
+      }
+    }));
+  }, [referenceData]);
+
+  // Обработчик поиска в автоподсказке
+  const handleAutocompleteSearch = useCallback((field: string, searchTerm: string) => {
+    const filteredOptions = filterAutocompleteOptions(field, searchTerm);
+    setAutocompleteStates(prev => ({
+      ...prev,
+      [field]: {
+        ...prev[field],
+        searchTerm,
+        filteredOptions
+      }
+    }));
+  }, [filterAutocompleteOptions]);
+
+  // Обработчик выбора опции из автоподсказки
+  const handleAutocompleteSelect = useCallback((field: string, value: string, rowId?: number, columnId?: string) => {
+    if (rowId && columnId) {
+      // Редактирование ячейки
+      handleCellEdit(rowId, columnId, value);
+    } else {
+      // Форма добавления
+      setNewRow(prev => ({ ...prev, [field]: value }));
+    }
+    
+    // Закрываем автоподсказку
+    handleAutocompleteToggle(field, false);
+  }, [handleCellEdit, handleAutocompleteToggle]);
+
   if (loading && rowData.length === 0) {
     return (
       <div className="container">
@@ -1117,6 +1227,20 @@ export default function Home() {
         </ul>
         <p style={{ margin: '5px 0', fontSize: '14px', color: '#856404' }}>
           Текущая роль: <strong>{currentUserRole === 'admin' ? 'Администратор' : currentUserRole === 'manager' ? 'Менеджер' : 'Пользователь'}</strong>
+        </p>
+      </div>
+
+      {/* Информация об автоподсказках */}
+      <div className="autocomplete-info" style={{ background: '#e3f2fd', padding: '15px', marginBottom: '20px', borderRadius: '4px', border: '1px solid #bbdefb' }}>
+        <h4>🔍 Автоподсказки (пункт 13):</h4>
+        <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
+          <li><strong>Выпадающие списки</strong> для полей: Отдел, Должность, Менеджер, Локация</li>
+          <li><strong>Поиск в списках</strong> - введите текст для фильтрации опций</li>
+          <li><strong>Автозаполнение</strong> при редактировании и добавлении сотрудников</li>
+          <li><strong>Справочные данные</strong> загружаются с сервера</li>
+        </ul>
+        <p style={{ margin: '5px 0', fontSize: '14px', color: '#1976d2' }}>
+          💡 Попробуйте: нажмите на поле &quot;Отдел&quot; или &quot;Должность&quot; и начните вводить текст
         </p>
       </div>
 
