@@ -815,7 +815,27 @@ export default function Home() {
     const selectedRows = table.getFilteredSelectedRowModel().rows;
     if (selectedRows.length > 0) {
       const firstValue = selectedRows[0].original[field as keyof DataRow];
-      setRowData(prev => prev.map(row => ({ ...row, [field]: firstValue })));
+      
+      // Меняем значение только у ВЫБРАННЫХ строк
+      setRowData(prev => prev.map(row => {
+        // Проверяем, выбрана ли эта строка
+        const isSelected = selectedRows.some(selectedRow => selectedRow.original.id === row.id);
+        
+        if (isSelected) {
+          // Если строка выбрана - обновляем поле
+          return { ...row, [field]: firstValue };
+        } else {
+          // Если строка НЕ выбрана - оставляем как есть
+          return row;
+        }
+      }));
+      
+      // Показываем уведомление
+      const fieldNames: Record<string, string> = {
+        'department': 'отдел',
+        'location': 'локацию'
+      };
+      alert(`Обновлено ${selectedRows.length} строк: ${fieldNames[field] || field} установлен в "${firstValue}"`);
     }
   }, [table]);
 
@@ -902,18 +922,29 @@ export default function Home() {
         {selectedRows.length > 0 && (
           <div className="selected-actions">
             <span>Выбрано: {selectedRows.length}</span>
-            <button 
-              className="btn fill-btn"
-              onClick={() => handleFillColumn('department')}
-            >
-              Заполнить отдел
-            </button>
-            <button 
-              className="btn fill-btn"
-              onClick={() => handleFillColumn('location')}
-            >
-              Заполнить локацию
-            </button>
+            
+            {currentUserRole === 'admin' ? (
+              <>
+                <button 
+                  className="btn fill-btn"
+                  onClick={() => handleFillColumn('department')}
+                  title="Заполнить отдел у выбранных сотрудников (только для администраторов)"
+                >
+                  Заполнить отдел
+                </button>
+                <button 
+                  className="btn fill-btn"
+                  onClick={() => handleFillColumn('location')}
+                  title="Заполнить локацию у выбранных сотрудников (только для администраторов)"
+                >
+                  Заполнить локацию
+                </button>
+              </>
+            ) : (
+              <span style={{ color: '#7f8c8d', fontSize: '14px', fontStyle: 'italic' }}>
+                Функция массового заполнения доступна только администраторам
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -1064,7 +1095,7 @@ export default function Home() {
       </div>
 
       {/* Информация о зависимых полях */}
-      {/* <div className="dependent-fields-info" style={{ background: '#e8f5e8', padding: '15px', marginBottom: '20px', borderRadius: '4px' }}>
+      <div className="dependent-fields-info" style={{ background: '#e8f5e8', padding: '15px', marginBottom: '20px', borderRadius: '4px' }}>
         <h4>🔗 Зависимые поля:</h4>
         <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
           <li><strong>Отдел</strong> → влияет на <strong>Должность</strong> и <strong>Менеджера</strong></li>
@@ -1074,7 +1105,20 @@ export default function Home() {
         <p style={{ margin: '5px 0', fontSize: '14px', color: '#666' }}>
           При изменении этих полей автоматически обновляются связанные значения
         </p>
-      </div> */}
+      </div>
+
+      {/* Информация о правах доступа */}
+      <div className="access-info" style={{ background: '#fff3cd', padding: '15px', marginBottom: '20px', borderRadius: '4px', border: '1px solid #ffeaa7' }}>
+        <h4>🔐 Права доступа по ролям:</h4>
+        <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
+          <li><strong>Администратор</strong> - полный доступ, включая массовое заполнение полей</li>
+          <li><strong>Менеджер</strong> - просмотр и редактирование сотрудников своего отдела</li>
+          <li><strong>Пользователь</strong> - только просмотр сотрудников своего отдела</li>
+        </ul>
+        <p style={{ margin: '5px 0', fontSize: '14px', color: '#856404' }}>
+          Текущая роль: <strong>{currentUserRole === 'admin' ? 'Администратор' : currentUserRole === 'manager' ? 'Менеджер' : 'Пользователь'}</strong>
+        </p>
+      </div>
 
       {/* Таблица */}
       <div className="table-container">
