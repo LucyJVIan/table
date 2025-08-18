@@ -180,22 +180,21 @@ export default function Home() {
 
   // Функции проверки прав доступа
   const canView = useCallback((employee: DataRow): boolean => {
-    if (currentUserRole === 'admin') return true;
-    if (currentUserRole === 'manager' && employee.department === currentUserDepartment) return true;
-    if (currentUserRole === 'user' && employee.department === currentUserDepartment) return true;
+    if (currentUserRole === 'admin') return true; // Админ видит всех
+    if (currentUserRole === 'manager' && employee.department === currentUserDepartment) return true; // Менеджер видит свою группу
+    if (currentUserRole === 'user' && employee.department === currentUserDepartment) return true; // Пользователь видит свою группу
     return false;
   }, [currentUserRole, currentUserDepartment]);
 
   const canEdit = useCallback((employee: DataRow): boolean => {
-    if (currentUserRole === 'admin') return true;
-    if (currentUserRole === 'manager' && employee.department === currentUserDepartment) return true;
-    return false;
+    return currentUserRole === 'admin' || 
+           (currentUserRole === 'manager' && employee.department === currentUserDepartment);
   }, [currentUserRole, currentUserDepartment]);
 
   const canDelete = useCallback((employee: DataRow): boolean => {
-    if (currentUserRole === 'admin') return true;
-    if (currentUserRole === 'manager' && employee.department === currentUserDepartment && employee.status === 'Неактивен') return true;
-    return false;
+    if (currentUserRole === 'admin') return true; // Админ может удалять всех
+    if (currentUserRole === 'manager' && employee.department === currentUserDepartment && employee.status === 'Неактивен') return true; // Менеджер только неактивных из своей группы
+    return false; // Пользователь ничего не может удалять
   }, [currentUserRole, currentUserDepartment]);
 
   // Функция для автоматического заполнения зависимых полей
@@ -488,7 +487,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'name' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'name' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue()}
           </span>
         );
@@ -518,7 +526,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'email' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'email' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue()}
           </span>
         );
@@ -550,7 +567,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'department' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'department' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue()}
           </span>
         );
@@ -582,7 +608,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'position' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'position' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue()}
           </span>
         );
@@ -614,7 +649,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'salary' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'salary' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue().toLocaleString()} ₽
           </span>
         );
@@ -645,7 +689,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'status' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'status' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue()}
           </span>
         );
@@ -676,7 +729,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'startDate' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'startDate' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue()}
           </span>
         );
@@ -708,7 +770,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'manager' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'manager' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue()}
           </span>
         );
@@ -740,7 +811,16 @@ export default function Home() {
             {hasError && <div className="error-message">{hasError}</div>}
           </div>
         ) : (
-          <span onClick={() => setEditingCell({ rowId: row.original.id, columnId: 'location' })}>
+          <span 
+            onClick={() => {
+              if (canEdit(row.original)) {
+                setEditingCell({ rowId: row.original.id, columnId: 'location' });
+              }
+            }}
+            style={{ cursor: canEdit(row.original) ? 'pointer' : 'default' }}
+            className={canEdit(row.original) ? 'editable-cell' : 'readonly-cell'}
+            title={canEdit(row.original) ? 'Нажмите для редактирования' : 'Только для просмотра'}
+          >
             {getValue()}
           </span>
         );
@@ -788,7 +868,7 @@ export default function Home() {
             ) : (
               <button 
                 className="action-btn view-btn disabled"
-                title="Нет прав на просмотр"
+                title={`Нет прав на просмотр (${currentUserRole === 'user' ? 'только свой отдел' : 'не ваш отдел'})`}
                 disabled
               >
                 👁️
@@ -806,7 +886,7 @@ export default function Home() {
             ) : (
               <button 
                 className="action-btn edit-btn disabled"
-                title="Нет прав на редактирование"
+                title={`Нет прав на редактирование (${currentUserRole === 'user' ? 'только просмотр' : 'не ваш отдел'})`}
                 disabled
               >
                 ✏️
@@ -824,12 +904,12 @@ export default function Home() {
             ) : (
               <button 
                 className="action-btn delete-btn disabled"
-                title="Нет прав на удаление"
+                title={`Нет прав на удаление (${currentUserRole === 'user' ? 'только просмотр' : currentUserRole === 'manager' ? 'только неактивных из вашего отдела' : 'не ваш отдел'})`}
                 disabled
               >
                 🗑️
               </button>
-            )}
+              )}
           </div>
         );
       },
@@ -1205,44 +1285,46 @@ export default function Home() {
       </div>
 
       {/* Информация о зависимых полях */}
-      <div className="dependent-fields-info" style={{ background: '#e8f5e8', padding: '15px', marginBottom: '20px', borderRadius: '4px' }}>
-        <h4>🔗 Зависимые поля:</h4>
-        <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
-          <li><strong>Отдел</strong> → влияет на <strong>Должность</strong> и <strong>Менеджера</strong></li>
-          <li><strong>Должность</strong> → влияет на <strong>Зарплату</strong></li>
-          <li><strong>Локация</strong> → влияет на <strong>Менеджера</strong></li>
-        </ul>
-        <p style={{ margin: '5px 0', fontSize: '14px', color: '#666' }}>
-          При изменении этих полей автоматически обновляются связанные значения
-        </p>
-      </div>
+        {/* <div className="dependent-fields-info" style={{ background: '#e8f5e8', padding: '15px', marginBottom: '20px', borderRadius: '4px' }}>
+            <h4>🔗 Зависимые поля:</h4>
+            <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
+            <li><strong>Отдел</strong> → влияет на <strong>Должность</strong> и <strong>Менеджера</strong></li>
+            <li><strong>Должность</strong> → влияет на <strong>Зарплату</strong></li>
+            <li><strong>Локация</strong> → влияет на <strong>Менеджера</strong></li>
+            </ul>
+            <p style={{ margin: '5px 0', fontSize: '14px', color: '#666' }}>
+            При изменении этих полей автоматически обновляются связанные значения
+            </p>
+        </div> */}
 
-      {/* Информация о правах доступа */}
-      <div className="access-info" style={{ background: '#fff3cd', padding: '15px', marginBottom: '20px', borderRadius: '4px', border: '1px solid #ffeaa7' }}>
-        <h4>🔐 Права доступа по ролям:</h4>
-        <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
-          <li><strong>Администратор</strong> - полный доступ, включая массовое заполнение полей</li>
-          <li><strong>Менеджер</strong> - просмотр и редактирование сотрудников своего отдела</li>
-          <li><strong>Пользователь</strong> - только просмотр сотрудников своего отдела</li>
-        </ul>
-        <p style={{ margin: '5px 0', fontSize: '14px', color: '#856404' }}>
-          Текущая роль: <strong>{currentUserRole === 'admin' ? 'Администратор' : currentUserRole === 'manager' ? 'Менеджер' : 'Пользователь'}</strong>
-        </p>
-      </div>
+        {/* Информация о правах доступа */}
+        {/* <div className="access-info" style={{ background: '#fff3cd', padding: '15px', marginBottom: '20px', borderRadius: '4px', border: '1px solid #ffeaa7' }}>
+            <h4>🔐 Права доступа по ролям:</h4>
+            <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
+            <li><strong>👑 Администратор</strong> - полный доступ ко всем данным, может изменять и удалять всех сотрудников</li>
+            <li><strong>👔 Менеджер</strong> - просмотр и редактирование сотрудников своего отдела, удаление только неактивных</li>
+            <li><strong>👤 Пользователь</strong> - только просмотр сотрудников своего отдела, никаких изменений</li>
+            </ul>
+            <p style={{ margin: '5px 0', fontSize: '14px', color: '#856404' }}>
+            Текущая роль: <strong>{currentUserRole === 'admin' ? '👑 Администратор' : currentUserRole === 'manager' ? '👔 Менеджер' : '👤 Пользователь'}</strong>
+            </p>
+            <p style={{ margin: '5px 0', fontSize: '12px', color: '#856404', fontStyle: 'italic' }}>
+            💡 Смените роль выше, чтобы протестировать разные уровни доступа
+            </p>
+        </div>
 
-      {/* Информация об автоподсказках */}
-      <div className="autocomplete-info" style={{ background: '#e3f2fd', padding: '15px', marginBottom: '20px', borderRadius: '4px', border: '1px solid #bbdefb' }}>
-        <h4>🔍 Автоподсказки (пункт 13):</h4>
-        <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
-          <li><strong>Выпадающие списки</strong> для полей: Отдел, Должность, Менеджер, Локация</li>
-          <li><strong>Поиск в списках</strong> - введите текст для фильтрации опций</li>
-          <li><strong>Автозаполнение</strong> при редактировании и добавлении сотрудников</li>
-          <li><strong>Справочные данные</strong> загружаются с сервера</li>
-        </ul>
-        <p style={{ margin: '5px 0', fontSize: '14px', color: '#1976d2' }}>
-          💡 Попробуйте: нажмите на поле &quot;Отдел&quot; или &quot;Должность&quot; и начните вводить текст
-        </p>
-      </div>
+        <div className="autocomplete-info" style={{ background: '#e3f2fd', padding: '15px', marginBottom: '20px', borderRadius: '4px', border: '1px solid #bbdefb' }}>
+            <h4>🔍 Автоподсказки (пункт 13):</h4>
+            <ul style={{ margin: '10px 0', paddingLeft: '20px' }}>
+            <li><strong>Выпадающие списки</strong> для полей: Отдел, Должность, Менеджер, Локация</li>
+            <li><strong>Поиск в списках</strong> - введите текст для фильтрации опций</li>
+            <li><strong>Автозаполнение</strong> при редактировании и добавлении сотрудников</li>
+            <li><strong>Справочные данные</strong> загружаются с сервера</li>
+            </ul>
+            <p style={{ margin: '5px 0', fontSize: '14px', color: '#1976d2' }}>
+            💡 Попробуйте: нажмите на поле &quot;Отдел&quot; или &quot;Должность&quot; и начните вводить текст
+            </p>
+        </div> */}
 
       {/* Таблица */}
       <div className="table-container">

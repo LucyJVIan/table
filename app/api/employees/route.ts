@@ -1,9 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
-import employeesData from '../../../data/employees.json';
+import { promises as fs } from 'fs';
+import path from 'path';
+
+// Путь к JSON файлу
+const dataFilePath = path.join(process.cwd(), 'data', 'employees.json');
+
+// Функция для чтения данных из JSON файла
+async function readEmployeesData() {
+  try {
+    const fileContent = await fs.readFile(dataFilePath, 'utf-8');
+    return JSON.parse(fileContent);
+  } catch (error) {
+    console.error('Error reading employees data:', error);
+    throw new Error('Ошибка чтения данных');
+  }
+}
+
+// Функция для записи данных в JSON файл
+async function writeEmployeesData(data: { employees: Array<{ id: number; [key: string]: string | number }> }) {
+  try {
+    await fs.writeFile(dataFilePath, JSON.stringify(data, null, 2), 'utf-8');
+  } catch (error) {
+    console.error('Error writing employees data:', error);
+    throw new Error('Ошибка записи данных');
+  }
+}
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
+    
+    // Читаем актуальные данные из файла
+    const employeesData = await readEmployeesData();
     
     // Параметры пагинации
     const page = parseInt(searchParams.get('page') || '1');
@@ -19,8 +47,6 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status') || '';
     const minSalary = searchParams.get('minSalary') || '';
     const maxSalary = searchParams.get('maxSalary') || '';
-    
-
     
     let filteredEmployees = [...employeesData.employees];
     
@@ -77,8 +103,6 @@ export async function GET(request: NextRequest) {
     
     // Получаем данные для текущей страницы
     const paginatedEmployees = filteredEmployees.slice(startIndex, endIndex);
-    
-
     
     // Имитируем задержку сети
     await new Promise(resolve => setTimeout(resolve, 100 + Math.random() * 200));
@@ -152,12 +176,12 @@ export async function POST(request: NextRequest) {
       );
     }
     
-    // Имитируем задержку сети
-    await new Promise(resolve => setTimeout(resolve, 200 + Math.random() * 300));
+    // Читаем текущие данные
+    const employeesData = await readEmployeesData();
     
-    // В реальном приложении здесь был бы запрос к базе данных
+    // Создаем нового сотрудника
     const newEmployee = {
-      id: employeesData.employees.length + 1,
+      id: Math.max(...employeesData.employees.map((emp: { id: number }) => emp.id)) + 1,
       name: body.name,
       email: body.email,
       department: body.department,
@@ -166,8 +190,18 @@ export async function POST(request: NextRequest) {
       status: body.status || 'Активен',
       startDate: body.startDate || new Date().toISOString().split('T')[0],
       manager: body.manager || '',
-      location: body.location || ''
+      location: body.location || '',
+      role: body.role || 'user'
     };
+    
+    // Добавляем в массив
+    employeesData.employees.push(newEmployee);
+    
+    // Записываем обновленные данные в файл
+    await writeEmployeesData(employeesData);
+    
+    // Имитируем задержку сети
+    await new Promise(resolve => setTimeout(resolve, 200 + Math.random() * 300));
     
     return NextResponse.json({
       message: 'Сотрудник успешно добавлен',
@@ -219,13 +253,33 @@ export async function PUT(request: NextRequest) {
       );
     }
     
+    // Читаем текущие данные
+    const employeesData = await readEmployeesData();
+    
+    // Находим сотрудника для обновления
+    const employeeIndex = employeesData.employees.findIndex((emp: { id: number }) => emp.id === body.id);
+    if (employeeIndex === -1) {
+      return NextResponse.json(
+        { error: 'Сотрудник не найден' },
+        { status: 404 }
+      );
+    }
+    
+    // Обновляем данные сотрудника
+    employeesData.employees[employeeIndex] = {
+      ...employeesData.employees[employeeIndex],
+      ...body
+    };
+    
+    // Записываем обновленные данные в файл
+    await writeEmployeesData(employeesData);
+    
     // Имитируем задержку сети
     await new Promise(resolve => setTimeout(resolve, 150 + Math.random() * 200));
     
-    // В реальном приложении здесь был бы запрос к базе данных
     return NextResponse.json({
       message: 'Данные сотрудника успешно обновлены',
-      employee: { id: body.id, ...body }
+      employee: employeesData.employees[employeeIndex]
     });
     
   } catch (error) {
@@ -249,13 +303,32 @@ export async function DELETE(request: NextRequest) {
       );
     }
     
+    const employeeId = parseInt(id);
+    
+    // Читаем текущие данные
+    const employeesData = await readEmployeesData();
+    
+    // Находим сотрудника для удаления
+    const employeeIndex = employeesData.employees.findIndex((emp: { id: number }) => emp.id === employeeId);
+    if (employeeIndex === -1) {
+      return NextResponse.json(
+        { error: 'Сотрудник не найден' },
+        { status: 404 }
+      );
+    }
+    
+    // Удаляем сотрудника
+    employeesData.employees.splice(employeeIndex, 1);
+    
+    // Записываем обновленные данные в файл
+    await writeEmployeesData(employeesData);
+    
     // Имитируем задержку сети
     await new Promise(resolve => setTimeout(resolve, 100 + Math.random() * 150));
     
-    // В реальном приложении здесь был бы запрос к базе данных
     return NextResponse.json({
       message: 'Сотрудник успешно удален',
-      id: parseInt(id)
+      id: employeeId
     });
     
   } catch (error) {
